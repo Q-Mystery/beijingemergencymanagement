@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>北京老旧小区火灾应急科普数字体验馆</title>
+    
+    <!-- Space Grotesk Font for Neo-Brutalism-->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.0.8/700.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.0.8/900.css">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Tailwind Configuration for Neo-Brutalist Tokens -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neo: {
+                            bg: '#FFFDF5',      // Cream
+                            ink: '#000000',     // Pure Black
+                            accent: '#FF6B6B',  // Hot Red
+                            secondary: '#FFD93D', // Vivid Yellow
+                            muted: '#C4B5FD',   // Soft Violet
+                        }
+                    },
+                    boxShadow: {
+                        'neo-sm': '4px 4px 0px 0px #000',
+                        'neo-md': '8px 8px 0px 0px #000',
+                        'neo-lg': '12px 12px 0px 0px #000',
+                        'neo-xl': '16px 16px 0px 0px #000',
+                    },
+                    fontFamily: {
+                        sans: ['"Space Grotesk"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* CSS resets and custom Neo-Brutalist utilities */
+        body {
+            background-color: #FFFDF5;
+            color: #000000;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            font-weight: 700; /* Default to bold */
+        }
+
+        /* Text Stroke utility for massive headings */
+        .text-stroke-2 {
+            -webkit-text-stroke: 2px black;
+            color: transparent;
+        }
+
+        /* Background Textures */
+        .bg-grid-pattern {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 0, 0, 1) 2px, transparent 2px),
+                linear-gradient(to bottom, rgba(0, 0, 0, 1) 2px, transparent 2px);
+        }
+        .bg-halftone {
+            background-image: radial-gradient(#000000 2px, transparent 2px);
+            background-size: 16px 16px;
+        }
+        .bg-halftone-white {
+            background-image: radial-gradient(#fff 2px, transparent 2px);
+            background-size: 16px 16px;
+        }
+
+        /* Mechanical Button Push */
+        .btn-push {
+            transition: transform 0.1s linear, box-shadow 0.1s linear;
+        }
+        .btn-push:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px 0px #000 !important;
+        }
+
+        /* Card Lift Effect */
+        .card-lift {
+            transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+        }
+        .card-lift:hover {
+            transform: translateY(-8px);
+            box-shadow: 16px 16px 0px 0px #000;
+        }
+
+        /* Maze Styles Overhaul */
+        .maze-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 500px;
+            margin: 0 auto;
+            border: 6px solid #000000;
+            background-color: #FFFDF5;
+            overflow: hidden;
+            touch-action: none;
+            box-shadow: 12px 12px 0px 0px #000;
+        }
+        #maze-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+        /* 基础迷宫格子使用白色背景 */
+        .maze-cell { border: 2px solid #000000; background-color: #ffffff; }
+        .maze-wall { background-color: #000000 !important; }
+        .maze-exit { background-color: #FFD93D; animation: blink-yellow 1s steps(2, start) infinite; }
+        
+        /* 陷阱区域改为高亮纯红并增加闪烁动画 */
+        .maze-trap { background-color: #FF0000; animation: blink-red 1s steps(2, start) infinite; }
+        
+        @keyframes blink-yellow {
+            0% { background-color: #FFD93D; }
+            100% { background-color: #fff; }
+        }
+        
+        @keyframes blink-red {
+            0% { background-color: #FF0000; }
+            100% { background-color: #FF6B6B; }
+        }
+
+        #smoke-mask {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            /* 恢复更高浓度的烟雾，增加视野阻碍 */
+            background: rgba(0, 0, 0, 0.95);
+            pointer-events: none;
+            /* 缩小可视范围至 70px 带来强烈的压迫感和寻路难度 */
+            mask-image: radial-gradient(circle 70px at 5% 5%, transparent 0%, black 100%);
+            -webkit-mask-image: radial-gradient(circle 70px at 5% 5%, transparent 0%, black 100%);
+            transition: all 0.05s linear;
+        }
+        #player-dot {
+            position: absolute;
+            width: calc(10% - 12px);
+            height: calc(10% - 12px);
+            background-color: #fff;
+            border: 4px solid #000000;
+            top: 6px; left: 6px;
+            z-index: 10;
+            transition: all 0.1s linear;
+        }
+
+        /* Simulation Canvas Overhauls */
+        .drag-target { border: 4px dashed #000000; transition: all 0.1s; background: rgba(255,255,255,0.5); }
+        .drag-target.drag-over { border-style: solid; background: #FFD93D; }
+
+        /* Custom Modal */
+        #custom-modal {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s linear;
+        }
+        #custom-modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Poster template hide */
+        #poster-template {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            width: 600px;
+            height: 900px;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-neo-accent selection:text-white">
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 w-full bg-neo-bg z-50 border-b-8 border-neo-ink shadow-neo-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-neo-accent border-4 border-neo-ink flex items-center justify-center text-2xl shadow-[4px_4px_0px_0px_#000] rotate-3">
+                        🔥
+                    </div>
+                    <span class="font-black text-2xl uppercase tracking-tighter text-neo-ink">北京市老旧小区火灾防灾体验馆</span>
+                </div>
+                <div class="hidden md:flex space-x-6 text-lg font-black uppercase tracking-wide">
+                    <a href="#hero" class="border-4 border-transparent hover:border-neo-ink hover:bg-neo-secondary px-3 py-1 transition-all">首页</a>
+                    <a href="#hazards" class="border-4 border-transparent hover:border-neo-ink hover:bg-neo-secondary px-3 py-1 transition-all">隐患</a>
+                    <a href="#escape-logic" class="border-4 border-transparent hover:border-neo-ink hover:bg-neo-secondary px-3 py-1 transition-all">逃生</a>
+                    <a href="#knowledge" class="border-4 border-transparent hover:border-neo-ink hover:bg-neo-secondary px-3 py-1 transition-all">图谱</a>
+                    <a href="#simulation" class="border-4 border-transparent hover:border-neo-ink hover:bg-neo-secondary px-3 py-1 transition-all">模拟</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="hero" class="relative min-h-[140vh] flex items-center justify-center overflow-hidden bg-neo-bg pt-48 pb-32">
+        <!-- Abstract Halftone Background -->
+        <div class="absolute inset-0 bg-halftone opacity-10"></div>
+        
+        <!-- Decorative Stickers -->
+        <div class="absolute top-32 left-10 md:left-32 bg-neo-secondary border-4 border-neo-ink px-4 py-2 font-black uppercase text-xl shadow-neo-sm -rotate-6 z-0 hidden md:block">
+            ⚠ SYSTEMATIC RISK
+        </div>
+        <div class="absolute bottom-32 right-10 md:right-32 bg-neo-muted border-4 border-neo-ink p-4 font-black text-4xl shadow-neo-sm rotate-12 z-0 hidden md:block">
+            * ACT NOW *
+        </div>
+
+        <div class="relative z-10 text-center px-4 max-w-5xl mx-auto flex flex-col items-center">
+            <!-- Massive Display Text -->
+            <h1 class="text-6xl md:text-[120px] font-black mb-2 uppercase tracking-tighter leading-[0.85]">
+                <span class="block text-stroke-2">守一方小区</span>
+                <span class="block text-neo-accent bg-neo-ink inline-block px-4 pb-2 mt-4 rotate-1 shadow-neo-lg border-8 border-neo-ink">保一方平安</span>
+            </h1>
+            
+            <p class="text-xl md:text-3xl mt-12 mb-12 font-bold max-w-2xl bg-white border-4 border-neo-ink p-6 shadow-neo-md -rotate-1 relative">
+                <span class="absolute -top-5 -left-5 bg-neo-secondary border-4 border-neo-ink w-10 h-10 rounded-full flex items-center justify-center text-lg z-20">!</span>
+                通过演练认识老旧小区潜藏的消防系统性风险，识别逃生“生命通道”守护生命安全。
+            </p>
+            
+            <a href="#hazards" class="btn-push inline-block bg-neo-accent border-4 border-neo-ink shadow-neo-md px-12 py-5 text-2xl font-black uppercase tracking-widest text-white">
+                开始演练 START
+            </a>
+        </div>
+    </section>
+
+    <!-- Hazards -->
+    <section id="hazards" class="py-24 bg-neo-secondary border-y-8 border-neo-ink relative overflow-hidden">
+        <div class="absolute inset-0 bg-grid-pattern opacity-[0.05]"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center mb-16">
+                <h2 class="text-5xl md:text-7xl font-black mb-4 uppercase tracking-tighter inline-block bg-white border-4 border-neo-ink px-6 py-2 shadow-neo-sm rotate-2">
+                    隐患图鉴
+                </h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Card 1 -->
+                <div class="bg-white border-4 border-neo-ink p-8 shadow-neo-md card-lift relative -rotate-1">
+                    <div class="absolute -top-6 -right-6 w-16 h-16 bg-neo-accent border-4 border-neo-ink rounded-full flex items-center justify-center text-3xl shadow-neo-sm z-10">🔋</div>
+                    <h3 class="text-3xl font-black mb-4 uppercase border-b-4 border-neo-ink pb-2">飞线充电</h3>
+                    <p class="text-xl font-bold leading-tight">违规将电池带入室内或私拉电线至一楼充电。<span class="bg-neo-accent text-white px-1">80%的电动车火灾</span>发生在充电环节。</p>
+                </div>
+                
+                <!-- Card 2 -->
+                <div class="bg-neo-bg border-4 border-neo-ink p-8 shadow-neo-md card-lift relative rotate-2">
+                    <div class="absolute -top-6 -right-6 w-16 h-16 bg-neo-muted border-4 border-neo-ink rounded-full flex items-center justify-center text-3xl shadow-neo-sm z-10">📦</div>
+                    <h3 class="text-3xl font-black mb-4 uppercase border-b-4 border-neo-ink pb-2">杂物堆放</h3>
+                    <p class="text-xl font-bold leading-tight">在狭窄的楼梯间堆放废纸箱、旧家具。不仅极易被引燃，更会在黑暗逃生中绊倒居民。</p>
+                </div>
+                
+                <!-- Card 3 -->
+                <div class="bg-white border-4 border-neo-ink p-8 shadow-neo-md card-lift relative -rotate-2">
+                    <div class="absolute -top-6 -right-6 w-16 h-16 bg-neo-secondary border-4 border-neo-ink rounded-full flex items-center justify-center text-3xl shadow-neo-sm z-10">🚗</div>
+                    <h3 class="text-3xl font-black mb-4 uppercase border-b-4 border-neo-ink pb-2">通道堵塞</h3>
+                    <p class="text-xl font-bold leading-tight">私家车违规停放占用消防车道。一旦发生火灾，大型消防救援车辆无法靠近，贻误时机。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Escape Logic (Maze) -->
+    <section id="escape-logic" class="py-24 bg-neo-ink text-white relative">
+        <div class="absolute inset-0 bg-halftone-white opacity-20"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="mb-16">
+                <h2 class="text-5xl md:text-7xl font-black uppercase tracking-tighter inline-block text-neo-secondary border-b-8 border-neo-secondary pb-2">
+                    极限逃生演算
+                </h2>
+                <p class="text-2xl mt-6 font-bold bg-neo-accent text-neo-ink inline-block px-4 py-2 border-4 border-neo-ink rotate-1">
+                    点击屏幕按钮或使用键盘方向键(W/A/S/D)，寻找正确的逃生路线！
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                <div class="space-y-6">
+                    <div class="bg-white text-neo-ink border-4 border-neo-ink p-6 shadow-neo-sm transform hover:translate-x-2 transition-transform">
+                        <h4 class="text-3xl font-black mb-2 uppercase flex items-center gap-3"><span class="w-8 h-8 bg-neo-accent inline-block border-2 border-neo-ink"></span> 生命禁区</h4>
+                        <p class="text-xl font-bold">不要乘坐电梯，以免“烟囱效应”导致窒息。不要躲藏于床底、衣柜等狭窄死角，以免被困。</p>
+                    </div>
+                    <div class="bg-neo-secondary text-neo-ink border-4 border-neo-ink p-6 shadow-neo-sm transform hover:translate-x-2 transition-transform">
+                        <h4 class="text-3xl font-black mb-2 uppercase flex items-center gap-3"><span class="w-8 h-8 bg-white inline-block border-2 border-neo-ink"></span> 随手关门</h4>
+                        <p class="text-xl font-bold">逃生撤离时务必关闭通道门窗，建立防火分隔，为邻里争取10-20分钟阻烟时间。</p>
+                    </div>
+                    <div class="bg-neo-muted text-neo-ink border-4 border-neo-ink p-6 shadow-neo-sm transform hover:translate-x-2 transition-transform">
+                        <h4 class="text-3xl font-black mb-2 uppercase flex items-center gap-3"><span class="w-8 h-8 bg-neo-ink inline-block border-2 border-white"></span> 着火应对</h4>
+                        <p class="text-xl font-bold">自身衣物着火切忌惊慌奔跑，应迅速脱下或就地滚动压灭火焰，切记不要对人使用灭火器！</p>
+                    </div>
+                </div>
+                
+                <div class="bg-neo-bg text-neo-ink p-8 border-8 border-neo-ink shadow-neo-lg transform rotate-1">
+                    <h3 class="text-3xl font-black mb-6 text-center uppercase tracking-widest bg-neo-ink text-white py-2">浓烟迷宫模拟</h3>
+                    <div class="maze-container"><div id="maze-grid"></div><div id="player-dot"></div><div id="smoke-mask"></div></div>
+                    
+                    <!-- D-Pad Controls -->
+                    <div class="grid grid-cols-3 gap-2 mt-8 max-w-[240px] mx-auto">
+                        <div></div>
+                        <button onclick="movePlayer(0, -1)" class="btn-push bg-white border-4 border-neo-ink p-4 flex items-center justify-center text-2xl font-black shadow-neo-sm">▲</button>
+                        <div></div>
+                        <button onclick="movePlayer(-1, 0)" class="btn-push bg-white border-4 border-neo-ink p-4 flex items-center justify-center text-2xl font-black shadow-neo-sm">◀</button>
+                        <button onclick="movePlayer(0, 1)" class="btn-push bg-white border-4 border-neo-ink p-4 flex items-center justify-center text-2xl font-black shadow-neo-sm">▼</button>
+                        <button onclick="movePlayer(1, 0)" class="btn-push bg-white border-4 border-neo-ink p-4 flex items-center justify-center text-2xl font-black shadow-neo-sm">▶</button>
+                    </div>
+                    <!-- Restart Button -->
+                    <div class="mt-6 text-center">
+                        <button onclick="resetMaze()" class="btn-push bg-neo-accent text-white border-4 border-neo-ink px-6 py-2 font-black text-xl shadow-neo-sm uppercase tracking-widest">
+                            重新开始 RESTART
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Knowledge Graph -->
+    <section id="knowledge" class="py-24 bg-neo-muted border-b-8 border-neo-ink">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-5xl md:text-7xl font-black mb-12 uppercase tracking-tighter text-neo-ink border-b-8 border-neo-ink pb-4">
+                知识图谱
+            </h2>
+            
+            <div class="bg-white border-8 border-neo-ink shadow-neo-lg overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[800px]">
+                    <thead>
+                        <tr class="bg-neo-ink text-white text-xl uppercase tracking-wider">
+                            <th class="p-6 border-r-4 border-white">应急场景分类</th>
+                            <th class="p-6 border-r-4 border-white">推荐战术</th>
+                            <th class="p-6 text-neo-accent font-black">严禁行为</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-xl">
+                        <tr class="border-b-4 border-neo-ink hover:bg-neo-secondary/30 transition-colors">
+                            <td class="p-6 border-r-4 border-neo-ink font-black uppercase"><center>火势初期</center><center>通道畅通</center></td>
+                            <td class="p-6 border-r-4 border-neo-ink">
+                                <span class="bg-neo-secondary border-2 border-neo-ink px-2 py-1 text-sm font-black uppercase mr-2 shadow-[2px_2px_0px_0px_#000]">迅速撤离，警示邻里</span><br/>
+                                <span class="block mt-2 font-bold">• 试探温度：先用手背触摸门把手，若不烫手且门缝无浓烟，方可开门。<br>• 科学防护：将毛巾折叠8层并打湿（拧至半干），捂住口鼻，低姿弯腰甚至匍匐前进，因为离地面30厘米内通常还有残存的氧气。<br>• 呼叫邻居：在保证安全的前提下，边跑边大声呼喊或敲击楼梯扶手。</span>
+                            </td>
+                            <td class="p-6 font-bold text-neo-accent bg-neo-accent/10">• 不要乘坐电梯，若老旧小区有电梯，火灾易产生“烟囱效应”。<br>• 不要贪恋财物，火场浓烟蔓延速度远超想象。</td>
+                        </tr>
+                        <tr class="border-b-4 border-neo-ink hover:bg-neo-secondary/30 transition-colors">
+                            <td class="p-6 border-r-4 border-neo-ink font-black uppercase"><center>火大烟浓</center><center>通道封锁</center></td>
+                            <td class="p-6 border-r-4 border-neo-ink">
+                                <span class="bg-neo-bg border-2 border-neo-ink px-2 py-1 text-sm font-black uppercase mr-2 shadow-[2px_2px_0px_0px_#000]">暂时避难</span><br/>
+                                <span class="block mt-2 font-bold">• 选择庇护所：优先选择靠主干道、有窗户、无防盗窗的卧室，避开暗卫。<br>• 精准报警：拨打119时，除了报清地址，一定强调是老旧小区，说明具体楼层和人数，以及消防通道是否被堵塞的情况，方便消防队提前准备水带或破拆工具。<br>• 阻断毒烟：迅速用打湿的毛巾、床单、衣物堵住门缝。如果火势逼近，向门板和门缝处持续泼水降温。</span>
+                            </td>
+                            <td class="p-6 font-bold text-neo-accent bg-neo-accent/10">• 不要钻入床底、衣柜、阁楼等死角，不仅易窒息，还会给消防员搜救带来极大困难。<br>• 不要躲入暗卫，老旧小区的卫生间多为暗卫无窗，且PVC下水管道极易被烧毁，成为毒烟窜入的“烟囱”。</td>
+                        </tr>
+                        <tr class="hover:bg-neo-secondary/30 transition-colors">
+                            <td class="p-6 border-r-4 border-neo-ink font-black uppercase"><center>身处低楼</center><center>急需求生</center></td>
+                            <td class="p-6 border-r-4 border-neo-ink">
+                                <span class="bg-neo-accent text-white border-2 border-neo-ink px-2 py-1 text-sm font-black uppercase mr-2 shadow-[2px_2px_0px_0px_#000]">极限避险</span><br/>
+                                <span class="block mt-2 font-bold">• 适用范围：仅限三层及以下（老旧小区层高相对较低），且室内已无法藏身、生命受到直接威胁时的无奈之举。<br>• 降维结绳：利用老旧小区常见的结实晾衣绳，或将床单、窗帘撕成条状，打死结连接。一端务必拴在室内的承重墙暖气管、坚固的实木床腿上。<br>• “先扒后跳”：身体悬出窗外，双手紧扒窗台边缘，让身体自然下垂，将坠落距离缩短1.5-2米后再松手。</span>
+                            </td>
+                            <td class="p-6 font-bold text-neo-accent bg-neo-accent/10">• 不要在四层及以上高楼层盲目跳楼，坚守待援是唯一出路。<br>• 不要攀爬老化的外墙管道，老旧小区的雨水管、下水管多已老化生锈，极易断裂导致坠落。</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-12 bg-neo-accent border-4 border-neo-ink p-6 shadow-neo-sm transform -rotate-1">
+                <h4 class="font-black text-3xl text-white mb-2 uppercase tracking-widest">⚠ 敲黑板：科学数据有话说</h4>
+                <p class="text-xl font-bold text-neo-ink bg-white border-2 border-neo-ink p-3">火场中产生的一氧化碳一旦在空气中的浓度突破1.28%的阈值，将导致人体在1到3分钟内窒息。<br>因此，逃生行动是争分夺秒的竞赛，务必抓紧时间！</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Simulation -->
+    <section id="simulation" class="py-24 bg-neo-bg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-5xl md:text-7xl font-black mb-16 uppercase tracking-tighter text-neo-ink text-center">
+                <span class="bg-neo-secondary border-4 border-neo-ink px-6 py-2 shadow-neo-md inline-block -rotate-2">
+                    互动仿真演练
+                </span>
+            </h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Module 1: Extinguisher -->
+                <div class="bg-white border-8 border-neo-ink shadow-neo-lg p-6 relative flex flex-col transform rotate-1">
+                    <h3 class="text-3xl font-black mb-4 uppercase bg-neo-ink text-white inline-block px-4 py-1 border-4 border-neo-ink -ml-10 -mt-10 shadow-[8px_8px_0px_0px_#FFD93D]">
+                        01. 灭火器实操
+                    </h3>
+                    
+                    <div class="relative w-full h-80 bg-grid-pattern border-4 border-neo-ink mb-6 flex items-end px-4 pb-4 select-none overflow-hidden bg-white">
+                        <div class="absolute top-4 left-1/2 -translate-x-1/2 bg-white border-4 border-neo-ink px-4 py-1 font-black shadow-neo-sm z-20">
+                            风向 👉 💨
+                        </div>
+                        <div id="upwind-zone" class="absolute bottom-4 left-4 w-32 h-32 drag-target flex items-center justify-center font-bold text-center p-2 z-10">
+                            拖拽至此<br/>(上风向)
+                        </div>
+                        <div class="absolute bottom-4 right-4 text-[80px] animate-pulse" id="fire-source">🔥</div>
+                        
+                        <div id="player-entity" draggable="true" class="relative z-30 w-28 h-28 bg-neo-secondary border-4 border-neo-ink shadow-neo-sm cursor-grab flex flex-col items-center justify-center translate-x-40 active:cursor-grabbing hover:bg-neo-accent transition-colors">
+                            <span class="text-4xl">🧍‍♂️🧯</span>
+                            <div id="safety-pin" draggable="true" class="absolute -top-4 -right-4 w-10 h-10 bg-white rounded-full border-4 border-neo-ink text-neo-ink font-black flex items-center justify-center cursor-grab hidden shadow-[2px_2px_0px_0px_#000] active:cursor-grabbing hover:bg-neo-accent">拔</div>
+                        </div>
+                        <canvas id="extinguisher-canvas" class="absolute top-0 left-0 w-full h-full pointer-events-none z-40"></canvas>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row items-center justify-between mt-auto bg-neo-muted border-4 border-neo-ink p-4 gap-4">
+                        <div class="text-xl font-black uppercase text-neo-ink bg-white px-3 py-1 border-2 border-neo-ink shadow-[2px_2px_0px_0px_#000]" id="extinguisher-status">
+                            任务 1：提（移动至上风向）
+                        </div>
+                        <button id="press-btn" class="btn-push w-full sm:w-auto bg-gray-200 border-4 border-gray-400 text-gray-500 font-black text-xl py-3 px-8 uppercase transition-all" disabled>
+                            喷射 SPRAY
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Module 2: Pathing -->
+                <div class="bg-white border-8 border-neo-ink shadow-neo-lg p-6 flex flex-col transform -rotate-1">
+                    <h3 class="text-3xl font-black mb-4 uppercase bg-neo-ink text-white inline-block px-4 py-1 border-4 border-neo-ink -ml-10 -mt-10 shadow-[8px_8px_0px_0px_#FF6B6B]">
+                        02. 找到最短的安全路径
+                    </h3>
+                    
+                    <div class="relative w-full h-80 bg-grid-pattern border-4 border-neo-ink mb-6 overflow-hidden bg-white" style="touch-action: none;">
+                        <canvas id="escape-canvas" class="absolute top-0 left-0 w-full h-full cursor-crosshair z-20"></canvas>
+                        
+                        <div class="absolute pointer-events-none w-full h-full z-10">
+                            <div class="absolute top-4 left-4 bg-neo-secondary border-4 border-neo-ink text-neo-ink px-3 py-1 font-black shadow-[4px_4px_0px_0px_#000] z-10">起点 START</div>
+                            <div class="absolute bottom-4 right-4 bg-neo-accent border-4 border-neo-ink text-white px-3 py-1 font-black shadow-[4px_4px_0px_0px_#000] z-10">出口 EXIT</div>
+                            
+                            <!-- Obstacles -->
+                            <div class="absolute bg-neo-ink border-4 border-white text-white flex flex-col items-center justify-center font-black text-xl z-0" style="left: 40%; top: 0; width: 20%; height: 60%;">
+                                <span>电</span><span>梯</span><span>井</span>
+                            </div>
+                            <div class="absolute bg-neo-muted border-4 border-neo-ink flex items-center justify-center font-black text-lg transform -rotate-6 z-0 shadow-neo-sm" style="left: 20%; bottom: 20%; width: 30%; height: 20%;">
+                                杂物堆
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between mt-auto bg-neo-bg border-4 border-neo-ink p-4">
+                        <button id="reset-path-btn" class="btn-push bg-white border-4 border-neo-ink px-6 py-2 font-black uppercase hover:bg-neo-accent hover:text-white shadow-[4px_4px_0px_0px_#000]">
+                            重新绘制 RESET
+                        </button>
+                        <div class="text-xl font-bold text-neo-ink bg-neo-secondary px-4 py-2 border-2 border-neo-ink rotate-1">按下鼠标规划路线</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Poster Generator -->
+    <section id="poster" class="py-32 bg-neo-ink text-white border-t-8 border-neo-ink relative">
+        <div class="absolute inset-0 bg-halftone-white opacity-20"></div>
+        <div class="max-w-4xl mx-auto px-4 text-center relative z-10">
+            <h2 class="text-6xl font-black mb-8 uppercase text-neo-secondary rotate-1">传递火种，守护社区</h2>
+            <p class="text-2xl mb-12 font-bold bg-white text-neo-ink p-6 border-4 border-neo-ink shadow-[8px_8px_0px_0px_#FF6B6B] -rotate-1 inline-block">
+                恭喜完成全部应急科普训练！<br>生成专属电子荣誉海报，将安全火种传递。
+            </p>
+            
+            <div class="flex flex-col md:flex-row items-center justify-center gap-6 max-w-2xl mx-auto bg-neo-bg p-8 border-8 border-neo-ink shadow-neo-lg">
+                <input type="text" id="user-name-input" placeholder="输入您的昵称" class="w-full px-6 py-4 border-4 border-neo-ink text-neo-ink font-black text-xl focus-visible:bg-neo-secondary focus-visible:outline-none focus-visible:shadow-neo-sm transition-all placeholder:text-neo-ink/40">
+                <button id="generate-poster-btn" class="btn-push w-full md:w-auto bg-neo-accent text-white font-black text-xl px-10 py-4 border-4 border-neo-ink shadow-neo-sm whitespace-nowrap flex items-center justify-center gap-2 uppercase tracking-widest">
+                    <span>生成海报</span><span id="loading-spinner" class="hidden animate-spin">⚙️</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-neo-ink text-white py-12 text-center font-bold text-xl border-t-8 border-white">
+        <p class="uppercase tracking-widest">北京市老旧小区火灾防灾体验馆 <span class="text-neo-secondary px-2">|</span> 聚焦老旧小区消防安全</p>
+    </footer>
+
+    <!-- Custom Modal (Neo-Brutalist) -->
+    <div id="custom-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm">
+        <div class="bg-neo-bg border-8 border-neo-ink p-10 max-w-md w-[90%] shadow-neo-xl transform scale-95 transition-transform duration-100 relative" id="modal-content-box">
+            <div class="absolute -top-6 -left-6 w-16 h-16 bg-white border-4 border-neo-ink rounded-full flex items-center justify-center text-3xl shadow-neo-sm z-10" id="modal-icon">⚠️</div>
+            <h3 id="modal-title" class="text-4xl font-black mb-4 mt-2 text-center text-neo-ink uppercase tracking-tighter">提示</h3>
+            <div class="w-full h-2 bg-neo-ink mb-6"></div>
+            <p id="modal-desc" class="text-neo-ink mb-10 font-bold text-xl text-center leading-relaxed"></p>
+            <div class="text-center">
+                <button onclick="closeModal()" id="modal-close-btn" class="btn-push bg-neo-secondary border-4 border-neo-ink text-neo-ink px-10 py-3 font-black text-2xl shadow-neo-sm w-full uppercase tracking-widest">我明白了 OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Poster Template (Redesigned for Brutalism) -->
+    <div id="poster-template-wrapper" style="position: absolute; left: -9999px;">
+        <div id="poster-template" class="relative bg-neo-bg p-12 flex flex-col justify-between border-[12px] border-neo-ink bg-halftone">
+            <!-- Decorative corner -->
+            <div class="absolute top-0 right-0 w-32 h-32 bg-neo-accent border-b-8 border-l-8 border-neo-ink flex items-center justify-center -mr-3 -mt-3">
+                <span class="text-6xl rotate-12 pb-2">🎖️</span>
+            </div>
+
+            <div class="text-left mt-8 max-w-[95%]">
+                <!-- 调整了更极端的上下 padding (pt-1, pb-7)，让中文字体彻底向上居中对齐 -->
+                <h1 class="text-6xl font-black text-neo-ink uppercase tracking-tighter leading-tight bg-white border-4 border-neo-ink px-6 pt-1 pb-7 inline-block shadow-neo-sm -rotate-2">
+                    老旧小区消防<br>守护者
+                </h1>
+                <div class="mt-6 inline-block bg-neo-secondary border-4 border-neo-ink px-5 pt-1 pb-6 font-black text-2xl shadow-neo-sm rotate-1">
+                    老旧小区防灾避险认证
+                </div>
+            </div>
+            
+            <div class="my-12 w-full bg-white p-10 border-8 border-neo-ink shadow-neo-lg relative z-10 rotate-1">
+                <!-- 调整 pt-0 pb-3 -->
+                <div class="absolute -top-5 left-10 bg-neo-ink text-white font-black px-4 pt-0 pb-3 border-4 border-white">CERTIFIED HERO</div>
+                <p class="text-2xl text-neo-ink font-bold mb-2 uppercase">兹授予</p>
+                <h2 id="poster-name-display" class="text-6xl font-black text-neo-accent mb-6 uppercase tracking-tighter text-stroke-2" style="-webkit-text-stroke: 3px black; color: #FF6B6B;">神秘英雄</h2>
+                <div class="h-1 bg-neo-ink w-full mb-6"></div>
+                <!-- 调整 pt-1 pb-7 -->
+                <p class="text-neo-ink font-bold text-xl uppercase leading-relaxed bg-neo-muted border-2 border-neo-ink px-4 pt-1 pb-7">
+                    熟练掌握：<br>
+                    > 火场逃生原则<br>
+                    > 灭火器实操<br>
+                    > 避险决策
+                </p>
+            </div>
+            
+            <div class="w-full flex justify-between items-end border-t-8 border-neo-ink pt-8 relative">
+                <!-- 调整 pt-2 pb-8 -->
+                <div class="text-left bg-neo-ink text-white px-5 pt-2 pb-8 border-4 border-neo-bg shadow-[8px_8px_0px_0px_#FF6B6B] -rotate-2">
+                    <p class="font-black text-2xl uppercase">北京消防数字体验馆</p>
+                    <p class="font-bold text-sm text-neo-secondary mt-1">SIMULATION COMPLETED</p>
+                </div>
+                <!-- 调整 pt-0 pb-6 -->
+                <div class="w-28 h-28 bg-white border-4 border-neo-ink flex flex-col items-center justify-center text-xl text-neo-ink font-black text-center shadow-neo-sm pt-0 pb-6 rotate-3">
+                    扫码<br>VIEW
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Custom Modal Logic ---
+        const modal = document.getElementById('custom-modal');
+        const modalBox = document.getElementById('modal-content-box');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const modalIcon = document.getElementById('modal-icon');
+        const modalBtn = document.getElementById('modal-close-btn');
+
+        function showModal(title, desc, type = 'info') {
+            modalTitle.innerText = title;
+            modalDesc.innerText = desc;
+            
+            // Brutalist styling changes based on type
+            if (type === 'error') {
+                modalIcon.innerText = '🚫';
+                modalBox.classList.add('border-neo-accent');
+                modalBtn.classList.replace('bg-neo-secondary', 'bg-neo-accent');
+                modalBtn.classList.add('text-white');
+            } else if (type === 'success') {
+                modalIcon.innerText = '✅';
+                modalBox.classList.remove('border-neo-accent');
+                modalBtn.classList.replace('bg-neo-accent', 'bg-neo-secondary');
+                modalBtn.classList.remove('text-white');
+            } else {
+                modalIcon.innerText = '💡';
+                modalBox.classList.remove('border-neo-accent');
+                modalBtn.classList.replace('bg-neo-accent', 'bg-neo-secondary');
+                modalBtn.classList.remove('text-white');
+            }
+            
+            modal.classList.add('active');
+            modalBox.classList.remove('scale-95'); modalBox.classList.add('scale-100', 'rotate-1');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            modalBox.classList.add('scale-95'); modalBox.classList.remove('scale-100', 'rotate-1');
+        }
+
+        // --- 2. Maze Logic ---
+        const mazeWidth = 10; const mazeHeight = 10;
+        let pMx = 0, pMy = 0; let mazeActive = true;
+        // 重新设计的长“S”型高难度路线，安全出口移动到[9][8]
+        const mazeMap = [
+            [0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 0, 3, 1, 1, 1, 1],
+            [1, 1, 1, 1, 0, 1, 1, 1, 1, 1],
+            [1, 3, 1, 1, 0, 0, 0, 0, 1, 1],
+            [1, 0, 1, 1, 1, 1, 1, 0, 1, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+            [1, 0, 1, 1, 1, 0, 1, 1, 0, 1],
+            [1, 0, 1, 3, 1, 0, 0, 0, 0, 1],
+            [1, 0, 1, 0, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 2, 1]
+        ];
+
+        function initMaze() {
+            const grid = document.getElementById('maze-grid'); grid.innerHTML = '';
+            for(let y=0; y<mazeHeight; y++) {
+                for(let x=0; x<mazeWidth; x++) {
+                    const cell = document.createElement('div'); cell.className = 'maze-cell';
+                    if(mazeMap[y][x] === 1) cell.classList.add('maze-wall');
+                    if(mazeMap[y][x] === 2) cell.classList.add('maze-exit');
+                    if(mazeMap[y][x] === 3) cell.classList.add('maze-trap');
+                    grid.appendChild(cell);
+                }
+            }
+            updatePlayerMaze();
+        }
+
+        function movePlayer(dx, dy) {
+            if(!mazeActive) return;
+            const nx = pMx + dx, ny = pMy + dy;
+            if(nx < 0 || nx >= mazeWidth || ny < 0 || ny >= mazeHeight || mazeMap[ny][nx] === 1) return;
+            pMx = nx; pMy = ny; updatePlayerMaze();
+            if(mazeMap[pMy][pMx] === 2) {
+                mazeActive = false; document.getElementById('smoke-mask').style.opacity = '0';
+                showModal("逃生成功 SUCCESS", "您在浓烟中保持了冷静并找到了安全出口！", "success");
+            } else if(mazeMap[pMy][pMx] === 3) {
+                mazeActive = false; 
+                document.getElementById('smoke-mask').style.background = 'rgba(255, 107, 107, 0.9)'; // 添加红色致命警示遮罩
+                showModal("逃生失败 FATAL", "误入电梯井或杂物堆，这是火场致命区。", "error");
+            }
+        }
+
+        function updatePlayerMaze() {
+            const dot = document.getElementById('player-dot'), mask = document.getElementById('smoke-mask');
+            dot.style.left = `calc(${pMx * 10}% + 6px)`; dot.style.top = `calc(${pMy * 10}% + 6px)`;
+            const pctX = (pMx * 10) + 5, pctY = (pMy * 10) + 5;
+            // 缩小光圈至70px，配合更长的复杂地形带来强压迫感
+            mask.style.maskImage = `radial-gradient(circle 70px at ${pctX}% ${pctY}%, transparent 0%, black 100%)`;
+            mask.style.webkitMaskImage = `radial-gradient(circle 70px at ${pctX}% ${pctY}%, transparent 0%, black 100%)`;
+        }
+        
+        function resetMaze() {
+            pMx = 0;
+            pMy = 0;
+            mazeActive = true;
+            const mask = document.getElementById('smoke-mask');
+            mask.style.opacity = '1';
+            mask.style.background = 'rgba(0, 0, 0, 0.95)'; // 恢复黑色浓烟
+            updatePlayerMaze();
+        }
+
+        // 监听键盘按键 (方向键 及 W/A/S/D)
+        document.addEventListener('keydown', (e) => {
+            if(!mazeActive) return;
+            
+            // 确保迷宫在可视区域内才拦截方向键，防止影响网页正常上下滚动
+            const mazeRect = document.getElementById('escape-logic').getBoundingClientRect();
+            if (mazeRect.top > window.innerHeight || mazeRect.bottom < 0) return;
+            
+            if(['ArrowUp', 'w', 'W'].includes(e.key)) { e.preventDefault(); movePlayer(0, -1); }
+            if(['ArrowDown', 's', 'S'].includes(e.key)) { e.preventDefault(); movePlayer(0, 1); }
+            if(['ArrowLeft', 'a', 'A'].includes(e.key)) { e.preventDefault(); movePlayer(-1, 0); }
+            if(['ArrowRight', 'd', 'D'].includes(e.key)) { e.preventDefault(); movePlayer(1, 0); }
+        });
+
+        // --- 3. Extinguisher Simulation Logic ---
+        const playerEntity = document.getElementById('player-entity'), upwindZone = document.getElementById('upwind-zone');
+        const safetyPin = document.getElementById('safety-pin'), pressBtn = document.getElementById('press-btn');
+        const extStatus = document.getElementById('extinguisher-status'), fireSource = document.getElementById('fire-source');
+        const extCanvas = document.getElementById('extinguisher-canvas'), extCtx = extCanvas.getContext('2d');
+        let particles = []; let isSpraying = false; let extGameState = 0; let fireHealth = 100;
+
+        function resizeExtCanvas() { extCanvas.width = extCanvas.offsetWidth; extCanvas.height = extCanvas.offsetHeight; }
+        window.addEventListener('resize', resizeExtCanvas); resizeExtCanvas();
+
+        playerEntity.addEventListener('dragstart', (e) => {
+            if(extGameState !== 0) return e.preventDefault();
+            e.dataTransfer.setData('text/plain', 'player');
+        });
+
+        upwindZone.addEventListener('dragover', (e) => { e.preventDefault(); upwindZone.classList.add('drag-over'); });
+        upwindZone.addEventListener('dragleave', () => upwindZone.classList.remove('drag-over'));
+        upwindZone.addEventListener('drop', (e) => {
+            e.preventDefault(); upwindZone.classList.remove('drag-over');
+            if (e.dataTransfer.getData('text/plain') === 'player' && extGameState === 0) {
+                playerEntity.style.position = 'absolute'; playerEntity.style.left = '24px'; playerEntity.style.bottom = '24px'; playerEntity.style.transform = 'none';
+                playerEntity.draggable = false; extGameState = 1;
+                extStatus.innerText = "任务 2：拔出保险销 PULL PIN";
+                extStatus.classList.replace('bg-white', 'bg-neo-secondary');
+                safetyPin.classList.remove('hidden');
+            }
+        });
+
+        safetyPin.addEventListener('dragstart', (e) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', 'pin'); });
+        document.querySelector('#simulation').addEventListener('dragover', e => e.preventDefault());
+        document.querySelector('#simulation').addEventListener('drop', e => {
+            if (e.dataTransfer.getData('text/plain') === 'pin' && extGameState === 1) {
+                safetyPin.style.display = 'none'; extGameState = 2;
+                extStatus.innerText = "任务 3：按住按钮喷射 SPRAY";
+                extStatus.classList.replace('bg-neo-secondary', 'bg-neo-accent');
+                extStatus.classList.add('text-white');
+                pressBtn.disabled = false; 
+                pressBtn.classList.remove('bg-gray-200', 'border-gray-400', 'text-gray-500');
+                pressBtn.classList.add('bg-neo-accent', 'border-neo-ink', 'text-white', 'shadow-neo-sm');
+            }
+        });
+
+        const startSpraying = () => { if(extGameState === 2) { isSpraying = true; requestAnimationFrame(animateParticles); } };
+        const stopSpraying = () => { isSpraying = false; };
+        pressBtn.addEventListener('mousedown', startSpraying); window.addEventListener('mouseup', stopSpraying);
+        pressBtn.addEventListener('touchstart', startSpraying); window.addEventListener('touchend', stopSpraying);
+
+        function animateParticles() {
+            if (!isSpraying && particles.length === 0) return;
+            extCtx.clearRect(0, 0, extCanvas.width, extCanvas.height);
+            if (isSpraying && extGameState === 2) {
+                // Brutalist square particles
+                for (let i = 0; i < 5; i++) particles.push({ x: 120, y: extCanvas.height - 60, vx: Math.random()*8+8, vy: (Math.random()-0.5)*5, life: 1, size: Math.random()*10+5 });
+                fireHealth -= 0.5; fireSource.style.opacity = Math.max(0.1, fireHealth / 100);
+                if (fireHealth <= 0) {
+                    extGameState = 3; isSpraying = false; fireSource.innerText = "💨";
+                    extStatus.innerText = "✅ 演练成功 CLEARED";
+                    showModal('演练完成 SUCCESS', '掌握正确灭火方法！', 'success');
+                }
+            }
+            particles = particles.filter(p => (p.life -= 0.02) > 0);
+            particles.forEach(p => { 
+                p.x += p.vx; p.y += p.vy; 
+                extCtx.fillStyle = `rgba(0, 0, 0, ${p.life})`; 
+                extCtx.fillRect(p.x, p.y, p.size, p.size); // Square particles for brutalism
+            });
+            if (isSpraying || particles.length > 0) requestAnimationFrame(animateParticles);
+        }
+
+        // --- 4. Path Drawing Logic ---
+        const escapeCanvas = document.getElementById('escape-canvas'), esCtx = escapeCanvas.getContext('2d');
+        const resetBtn = document.getElementById('reset-path-btn');
+        let isDrawing = false, pathFailed = false;
+
+        function resizePath() { escapeCanvas.width = escapeCanvas.offsetWidth; escapeCanvas.height = escapeCanvas.offsetHeight; }
+        window.addEventListener('resize', resizePath); resizePath();
+
+        const getPos = (e) => {
+            const rect = escapeCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        };
+
+        escapeCanvas.addEventListener('mousedown', (e) => { if(pathFailed) return; isDrawing = true; const p = getPos(e); esCtx.beginPath(); esCtx.moveTo(p.x, p.y); });
+        escapeCanvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing || pathFailed) return; e.preventDefault();
+            const p = getPos(e); esCtx.lineTo(p.x, p.y); 
+            esCtx.strokeStyle = '#000'; // Strict black line
+            esCtx.lineWidth = 8;        // Thick line
+            esCtx.lineCap = 'square';   // Square ends
+            esCtx.lineJoin = 'miter';   // Sharp joints
+            esCtx.stroke();
+            const w = escapeCanvas.width, h = escapeCanvas.height;
+            
+            // 碰撞检测逻辑 - 已修复杂物堆的检测范围使其与视觉模型匹配，并增加了一定容错率
+            if (p.x > w*0.4 && p.x < w*0.6 && p.y < h*0.6) { pathFailed = true; showModal('致命错误 FATAL', '严禁乘电梯！', 'error'); }
+            
+            // 修复点：将 p.y > h*0.7 修改为匹配 style 属性长宽计算出的精确范围 (y介于60%和80%之间，带有小额容错)
+            if (p.x > w*0.21 && p.x < w*0.49 && p.y > h*0.61 && p.y < h*0.79) { pathFailed = true; showModal('危险 DANGER', '避开杂物堆！', 'error'); }
+            
+            if (p.x > w - 100 && p.y > h - 60) { pathFailed = true; showModal('成功 ESCAPED', '到达安全出口！', 'success'); }
+        });
+        window.addEventListener('mouseup', () => isDrawing = false);
+        resetBtn.addEventListener('click', () => { esCtx.clearRect(0, 0, escapeCanvas.width, escapeCanvas.height); pathFailed = false; });
+
+        // --- 5. Poster Download Logic ---
+        const genBtn = document.getElementById('generate-poster-btn'), nameInp = document.getElementById('user-name-input');
+        const nameDisp = document.getElementById('poster-name-display'), postTpl = document.getElementById('poster-template');
+        const spinner = document.getElementById('loading-spinner');
+
+        genBtn.addEventListener('click', async () => {
+            const name = nameInp.value.trim();
+            if (!name) return showModal('提示 WARNING', '请输入您的英雄代号。', 'error');
+            nameDisp.innerText = name; genBtn.disabled = true; spinner.classList.remove('hidden');
+            try {
+                await new Promise(r => setTimeout(r, 200));
+                // Wait for font to render in canvas
+                document.fonts.ready.then(async () => {
+                    const canvas = await html2canvas(postTpl, { scale: 2, backgroundColor: '#FFFDF5' });
+                    const link = document.createElement('a');
+                    link.href = canvas.toDataURL("image/png").replace("image/png", "image/octet-stream");
+                    link.download = `消防守护者_${name}.png`; link.click();
+                    showModal('生成成功 SUCCESS', '专属硬核海报已开始下载。', 'success');
+                    genBtn.disabled = false; spinner.classList.add('hidden');
+                });
+            } catch (e) { showModal('失败 ERROR', '生成过程出错。', 'error'); genBtn.disabled = false; spinner.classList.add('hidden'); }
+        });
+
+        window.addEventListener('load', () => { initMaze(); });
+    </script>
+</body>
+</html>
